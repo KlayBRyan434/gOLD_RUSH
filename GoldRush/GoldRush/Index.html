@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Rush Web - PC Arcade</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .layout {
+      width: 100%;
+      max-width: 820px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+    }
+    @media (max-width: 720px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid #334155;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    .saldo-badge {
+      color: #4ade80;
+      font-weight: bold;
+    }
+    canvas {
+      width: 100%;
+      height: 400px;
+      background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
+      border: 2px solid #334155;
+      border-radius: 14px;
+      display: block;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-move {
+      background: #334155;
+      color: #fff;
+      font-size: 15px;
+    }
+    .btn-move:hover {
+      background: #475569;
+    }
+    .btn-play {
+      background: #22c55e;
+      color: #052e16;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .btn-shopee {
+      background: #ee4d2d;
+      color: #fff;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .hint {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 8px;
+    }
+    .info-text {
+      text-align: center;
+      font-size: 13px;
+      color: #fbbf24;
+      min-height: 20px;
+      margin-top: 8px;
+    }
+    h3 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .riwayat-box {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .riwayat-row {
+      background: #0f172a;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ad-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      justify-content: center;
+      align-items: center;
+      z-index: 99;
+      padding: 20px;
+    }
+    .ad-card {
+      background: #1e293b;
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+    }
+    .ad-timer {
+      font-size: 32px;
+      font-weight: bold;
+      color: #f59e0b;
+      margin: 14px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Kolom Kiri: Game PC -->
+    <div class="card">
+      <div class="top-bar">
+        <div>Nyawa: <strong id="nyawa">3</strong></div>
+        <div>Skor Ronde: <strong id="skor">0</strong></div>
+        <div class="saldo-badge" id="saldo">0 Poin (Rp 0)</div>
+      </div>
+
+      <canvas id="gameCanvas" width="460" height="400"></canvas>
+
+      <div class="controls">
+        <button class="btn-move" id="btnKiri">◀ Kiri (A / ◄)</button>
+        <button class="btn-move" id="btnKanan">Kanan (D / ►) ▶</button>
+      </div>
+
+      <button class="btn-play" id="btnMulai" onclick="mulaiGame()">▶ Mulai Main di PC</button>
+      <div class="hint">Kontrol PC: Gunakan tombol panah ◄ ► atau huruf A / D di keyboard</div>
+      <div class="info-text" id="infoPesan">Tangkap koin emas (🪙), hindari bom (💣)!</div>
+    </div>
+
+    <!-- Kolom Kanan: Redeem ShopeePay -->
+    <div class="card">
+      <h3>🧡 Redeem ke ShopeePay</h3>
+      <div style="font-size: 12px; color: #94a3b8;">
+        Kurs contoh: 100 Poin = Rp 500 (Minimal redeem 200 Poin)
+      </div>
+
+      <input type="tel" id="noHp" placeholder="Nomor HP ShopeePay (08xxxxxxxxxx)" />
+      <select id="paketRedeem">
+        <option value="200">200 Poin → Rp 1.000</option>
+        <option value="500">500 Poin → Rp 2.500</option>
+        <option value="1000">1.000 Poin → Rp 5.000</option>
+      </select>
+
+      <button class="btn-shopee" onclick="ajukanRedeem()">Tukar Poin ke ShopeePay</button>
+
+      <div class="riwayat-box" id="riwayatList">
+        <div style="color: #64748b;">Belum ada riwayat penarikan.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Iklan Saat Ronde Selesai -->
+  <div class="ad-modal" id="adModal">
+    <div class="ad-card">
+      <div style="font-size: 12px; color: #94a3b8;">SLOT IKLAN RONDE</div>
+      <h3 style="margin: 8px 0;">Ronde Selesai!</h3>
+      <p style="font-size: 13px; color: #cbd5e1;">
+        Tunggu iklan selesai untuk klaim bonus nonton iklan +40 Poin.
+      </p>
+      <div class="ad-timer" id="adCountdown">4</div>
+      <div style="font-size: 12px; color: #fbbf24;" id="adStatus">Memuat iklan...</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let saldoPoin = parseInt(localStorage.getItem("goldrush_saldo") || "0", 10);
+    let riwayatRedeem = JSON.parse(localStorage.getItem("goldrush_riwayat") || "[]");
+
+    let nyawa = 3;
+    let skorRonde = 0;
+    let gameAktif = false;
+    let loopId = null;
+    let spawnTimer = 0;
+
+    const pemain = {
+      x: canvas.width / 2 - 28,
+      y: canvas.height - 38,
+      w: 56,
+      h: 22,
+      speed: 7,
+      gerakKiri: false,
+      gerakKanan: false
+    };
+
+    let bendaJatuh = [];
+
+    function simpanData() {
+      localStorage.setItem("goldrush_saldo", String(saldoPoin));
+      localStorage.setItem("goldrush_riwayat", JSON.stringify(riwayatRedeem));
+    }
+
+    function kursRupiah(poin) {
+      return poin * 5;
+    }
+
+    function perbaruiHeader() {
+      document.getElementById("nyawa").innerText = nyawa;
+      document.getElementById("skor").innerText = skorRonde;
+      document.getElementById("saldo").innerText =
+        `${saldoPoin} Poin (Rp ${kursRupiah(saldoPoin).toLocaleString("id-ID")})`;
+    }
+
+    function renderRiwayat() {
+      const listEl = document.getElementById("riwayatList");
+      if (riwayatRedeem.length === 0) {
+        listEl.innerHTML = `<div style="color: #64748b;">Belum ada riwayat penarikan.</div>`;
+        return;
+      }
+      listEl.innerHTML = riwayatRedeem.map(item => `
+        <div class="riwayat-row">
+          <span>ShopeePay ${item.hp} (${item.poinDipakai} poin)</span>
+          <strong>Rp ${item.nominalRp.toLocaleString("id-ID")} • Menunggu</strong>
+        </div>
+      `).join("");
+    }
+
+    function mulaiGame() {
+      if (gameAktif) return;
+      nyawa = 3;
+      skorRonde = 0;
+      bendaJatuh = [];
+      spawnTimer = 0;
+      gameAktif = true;
+      document.getElementById("infoPesan").innerText = "Game berjalan! Tangkap koin 🪙, hindari bom 💣.";
+      perbaruiHeader();
+      loopGame();
+    }
+
+    function munculkanBenda() {
+      const adalahBom = Math.random() < 0.35;
+      bendaJatuh.push({
+        x: Math.random() * (canvas.width - 32) + 16,
+        y: -20,
+        radius: 15,
+        kecepatan: 2.6 + Math.random() * 2.4,
+        tipe: adalahBom ? "bom" : "koin"
+      });
+    }
+
+    function cekTabrakan(benda) {
+      const titikX = Math.max(pemain.x, Math.min(benda.x, pemain.x + pemain.w));
+      const titikY = Math.max(pemain.y, Math.min(benda.y, pemain.y + pemain.h));
+      const dx = benda.x - titikX;
+      const dy = benda.y - titikY;
+      return (dx * dx + dy * dy) < (benda.radius * benda.radius);
+    }
+
+    function selesaiRondeDenganIklan() {
+      gameAktif = false;
+      cancelAnimationFrame(loopId);
+
+      saldoPoin += skorRonde;
+      simpanData();
+      perbaruiHeader();
+
+      const modal = document.getElementById("adModal");
+      const timerEl = document.getElementById("adCountdown");
+      const statusEl = document.getElementById("adStatus");
+
+      let detik = 4;
+      timerEl.innerText = detik;
+      statusEl.innerText = "Menunggu iklan selesai...";
+      modal.style.display = "flex";
+
+      const interval = setInterval(() => {
+        detik--;
+        timerEl.innerText = detik;
+        if (detik <= 0) {
+          clearInterval(interval);
+          saldoPoin += 40;
+          simpanData();
+          perbaruiHeader();
+          statusEl.innerText = "Bonus +40 Poin dari iklan berhasil masuk!";
+          setTimeout(() => {
+            modal.style.display = "none";
+            document.getElementById("infoPesan").innerText =
+              `Ronde selesai! Kamu dapat ${skorRonde} poin main + 40 poin iklan.`;
+          }, 900);
+        }
+      }, 1000);
+    }
+
+    function gambarScene() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(pemain.x, pemain.y, pemain.w, pemain.h, 8);
+      ctx.fill();
+
+      ctx.font = "22px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      bendaJatuh.forEach(item => {
+        ctx.fillText(item.tipe === "koin" ? "🪙" : "💣", item.x, item.y);
+      });
+    }
+
+    function loopGame() {
+      if (!gameAktif) return;
+
+      if (pemain.gerakKiri) pemain.x -= pemain.speed;
+      if (pemain.gerakKanan) pemain.x += pemain.speed;
+      pemain.x = Math.max(0, Math.min(canvas.width - pemain.w, pemain.x));
+
+      spawnTimer++;
+      if (spawnTimer % 34 === 0) {
+        munculkanBenda();
+      }
+
+      for (let i = bendaJatuh.length - 1; i >= 0; i--) {
+        const b = bendaJatuh[i];
+        b.y += b.kecepatan;
+
+        if (cekTabrakan(b)) {
+          if (b.tipe === "koin") {
+            skorRonde += 15;
+          } else {
+            nyawa -= 1;
+          }
+          perbaruiHeader();
+          bendaJatuh.splice(i, 1);
+
+          if (nyawa <= 0) {
+            gambarScene();
+            selesaiRondeDenganIklan();
+            return;
+          }
+          continue;
+        }
+
+        if (b.y > canvas.height + 25) {
+          bendaJatuh.splice(i, 1);
+        }
+      }
+
+      gambarScene();
+      loopId = requestAnimationFrame(loopGame);
+    }
+
+    // Kontrol keyboard PC
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") pemain.gerakKiri = true;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") pemain.gerakKanan = true;
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") pemain.gerakKiri = false;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") pemain.gerakKanan = false;
+    });
+
+    // Kontrol tombol mouse di layar
+    const btnKiri = document.getElementById("btnKiri");
+    const btnKanan = document.getElementById("btnKanan");
+    btnKiri.addEventListener("mousedown", () => (pemain.gerakKiri = true));
+    btnKanan.addEventListener("mousedown", () => (pemain.gerakKanan = true));
+    window.addEventListener("mouseup", () => {
+      pemain.gerakKiri = false;
+      pemain.gerakKanan = false;
+    });
+
+    function ajukanRedeem() {
+      const hp = document.getElementById("noHp").value.trim();
+      const poinDipakai = parseInt(document.getElementById("paketRedeem").value, 10);
+      const infoEl = document.getElementById("infoPesan");
+
+      if (!hp.startsWith("08") || hp.length < 10) {
+        infoEl.innerText = "Masukkan nomor HP ShopeePay yang valid (08...).";
+        return;
+      }
+      if (saldoPoin < poinDipakai) {
+        infoEl.innerText = `Saldo kurang! Butuh ${poinDipakai} poin untuk paket ini.`;
+        return;
+      }
+
+      saldoPoin -= poinDipakai;
+      const nominalRp = kursRupiah(poinDipakai);
+      riwayatRedeem.unshift({ hp, nominalRp, poinDipakai });
+
+      simpanData();
+      perbaruiHeader();
+      renderRiwayat();
+
+      infoEl.innerText = `Permintaan redeem Rp ${nominalRp.toLocaleString("id-ID")} ke ShopeePay tercatat!`;
+      document.getElementById("noHp").value = "";
+    }
+
+    perbaruiHeader();
+    renderRiwayat();
+    gambarScene();
+  </script>
+</body>
+</html>
